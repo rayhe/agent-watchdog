@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Accountability Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .legal-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .section {
+      margin-bottom: 2rem;
+    }
+
+    .section h2 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .anomaly-list {
+      list-style: none;
+    }
+
+    .anomaly-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .anomaly-item .severity {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .severity.high { background: var(--red); color: white; }
+    .severity.medium { background: var(--yellow); color: black; }
+    .severity.low { background: var(--green); color: black; }
+
+    .anomaly-item .description {
+      margin-top: 0.5rem;
+    }
+
+    .source-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+
+    .source-link:hover { text-decoration: underline; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--accent); }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Public Accountability Dashboard</h1>
+      <div class="subtitle"><!-- CITY_NAME --> | Updated <!-- DATE --></div>
+      <div class="legal-note">
+        All data on this dashboard is sourced from public records obtained through
+        lawful requests under applicable public records laws. No private or exempt
+        information is included. <a href="#corrections" class="source-link">View corrections log</a>.
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="foia-count">0</div>
+        <div class="stat-label">Public records requests filed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="foia-overdue">0</div>
+        <div class="stat-label">Overdue responses</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="meetings-tracked">0</div>
+        <div class="stat-label">Public meetings tracked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="anomalies-count">0</div>
+        <div class="stat-label">Anomalies flagged</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>FOIA / Public Records Requests</h2>
+      <div class="empty-state">
+        No requests tracked yet. Run the FOIA engine to generate requests.
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Meeting Analysis</h2>
+      <div class="empty-state">
+        No meetings ingested yet. Run the meeting monitor to begin tracking.
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Anomalies</h2>
+      <ul class="anomaly-list">
+        <li class="empty-state">
+          No anomalies detected yet. Run analyses to populate.
+        </li>
+      </ul>
+    </div>
+
+    <div class="section" id="corrections">
+      <h2>Corrections Log</h2>
+      <div class="empty-state">
+        No corrections. If you find an error, please
+        <a href="https://github.com/rayhe/agent-watchdog/issues" class="source-link">open an issue</a>.
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        Powered by <a href="https://github.com/rayhe/agent-watchdog">Agent Watchdog</a>
+        | <a href="https://liveinthefuture.org/stories/ai-agents-public-employee-transparency-foia">About this project</a>
+        | Data sourced exclusively from public records
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

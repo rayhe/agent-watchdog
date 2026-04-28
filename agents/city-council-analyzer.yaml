@@ -1,0 +1,132 @@
+# City Council Analyzer Agent
+# Tracks voting patterns, cross-references with financial disclosures and donors.
+
+agent:
+  name: "City Council Analyzer"
+  version: "1.0"
+  description: >
+    Monitors city council meetings for voting patterns, cross-references
+    votes with financial disclosures and campaign donors, and flags
+    potential conflicts of interest.
+
+monitors:
+  - name: "Voting Pattern Analysis"
+    description: >
+      Tracks all council votes. Flags: >90% unanimity rate (rubber-stamping),
+      late-night votes on major items, votes where specific members are
+      consistently absent, split votes that correlate with donor interests.
+    data_source: "meetings"
+    frequency: "after_each_meeting"
+    anomaly_type: "pattern"
+    metrics:
+      - unanimity_rate
+      - per_member_attendance
+      - per_member_dissent_rate
+      - vote_time_of_day
+      - agenda_item_dollar_value
+
+  - name: "Conflict of Interest Cross-Reference"
+    description: >
+      For each vote involving a contract, land use decision, or policy
+      affecting a specific industry, checks all voting members' Form 700
+      disclosures for potential conflicts.
+    data_source: "meetings + disclosures"
+    frequency: "after_each_meeting"
+    anomaly_type: "conflict"
+    checks:
+      - vote_on_contract_with_disclosed_income_source
+      - vote_on_land_use_near_disclosed_property
+      - vote_on_policy_affecting_disclosed_investment
+      - vote_after_gift_from_interested_party
+
+  - name: "Campaign Donor Cross-Reference"
+    description: >
+      Cross-references votes on contracts, permits, and grants against
+      the campaign finance records of each voting member.
+    data_source: "meetings + campaign_finance"
+    frequency: "after_each_meeting"
+    anomaly_type: "correlation"
+    checks:
+      - contract_awardee_is_campaign_donor
+      - permit_applicant_is_campaign_donor
+      - grant_recipient_is_campaign_donor
+    lookback_days: 730  # Check donors from last 2 years
+
+  - name: "Closed Session Monitoring"
+    description: >
+      Tracks closed (executive) session items. While the sessions themselves
+      are private, the Brown Act requires public reporting of actions taken.
+      Flags: closed sessions without reported action, unusually long closed
+      sessions, repeated same-topic closed sessions.
+    data_source: "meetings"
+    frequency: "after_each_meeting"
+    anomaly_type: "transparency"
+    flags:
+      - closed_session_without_reported_action
+      - closed_session_exceeding_90_minutes
+      - same_topic_closed_session_3_consecutive_meetings
+
+  - name: "Agenda Timing"
+    description: >
+      Flags major items (>$500K contracts, zone changes, policy changes)
+      placed on consent calendar or scheduled after 10 PM -- tactics
+      that reduce public scrutiny.
+    data_source: "meetings"
+    frequency: "before_each_meeting"
+    anomaly_type: "transparency"
+    thresholds:
+      consent_calendar_dollar_limit: 500000
+      late_night_hour: 22
+      late_notice_hours: 72  # Brown Act requires 72 hours
+
+data_sources:
+  meetings:
+    type: "city_website"
+    agenda_url: ""  # Set in city config
+    minutes_url: ""
+    video_url: ""
+    scrape_frequency: "daily"
+    formats:
+      - "pdf_agenda"
+      - "pdf_minutes"
+      - "youtube_transcript"
+
+  disclosures:
+    type: "fppc"
+    form_700_url: ""
+    scrape_frequency: "annually"
+
+  campaign_finance:
+    type: "city_website"
+    url: ""
+    scrape_frequency: "quarterly"
+
+output:
+  dashboard: true
+  per_meeting_report: true
+  notifications:
+    - on: "conflict_of_interest_detected"
+      channel: "email"
+      priority: "high"
+    - on: "consent_calendar_large_item"
+      channel: "email"
+      priority: "medium"
+      timing: "24_hours_before_meeting"
+    - on: "brown_act_violation"
+      channel: "email"
+      priority: "critical"
+
+foia_triggers:
+  - condition: "conflict_of_interest_score > 0.8"
+    request_category: "email_communications"
+    description: >
+      Council Member {member} voted on {item} which appears to conflict
+      with disclosed interest in {entity}. Requesting all communications
+      between {member} and {entity} for the past 90 days.
+
+  - condition: "contract_awardee_is_major_donor"
+    request_category: "contracts_over_threshold"
+    description: >
+      Contract awarded to {company} which donated ${amount} to {member}
+      within the past {days} days. Requesting full bid documents,
+      evaluation criteria, and scoring for this contract.

@@ -1,0 +1,153 @@
+# Menlo Park, CA -- Example Configuration
+# Population: ~35,000 | Public employees: ~450
+# This is a working example. Fork and adapt for your city.
+
+city:
+  name: "Menlo Park"
+  state: "CA"
+  county: "San Mateo"
+  population: 35000
+  public_employees: 450
+
+  urls:
+    main: "https://www.menlopark.gov"
+    city_clerk: "https://www.menlopark.gov/Government/City-Clerk"
+    city_council: "https://www.menlopark.gov/Government/City-Council"
+    planning_commission: "https://www.menlopark.gov/Government/Commissions-and-committees/Planning-Commission"
+    building_department: "https://www.menlopark.gov/Government/Departments/Community-Development/Building-Division"
+    police_department: "https://www.menlopark.gov/Government/Departments/Police"
+    school_district: "https://www.mpcsd.org"  # Menlo Park City School District (K-8)
+    budget_portal: "https://www.menlopark.gov/Government/Departments/Administrative-Services/Finance/Budget"
+
+  records_contacts:
+    city_clerk:
+      name: "City Clerk's Office"
+      email: "cityclerk@menlopark.gov"
+      address: "701 Laurel Street, Menlo Park, CA 94025"
+      phone: "(650) 330-6620"
+    police_records:
+      name: "Police Records Unit"
+      email: "police@menlopark.gov"
+      address: "701 Laurel Street, Menlo Park, CA 94025"
+
+foia:
+  state_law: "california"
+  default_format: "electronic"
+  fee_waiver_basis: "public_interest"
+  response_deadline_days: 10
+  escalation_after_days: 15
+  appeal_after_days: 30
+
+  request_categories:
+    - "email_communications"
+    - "contracts_over_threshold"
+    - "settlement_agreements"
+    - "police_use_of_force"
+    - "building_permits"
+    - "code_enforcement"
+    - "meta_facebook_communications"  # City comms about Meta's Menlo Park campus
+    - "housing_development_permits"
+
+  contract_threshold: 25000
+
+meetings:
+  bodies:
+    - name: "City Council"
+      schedule: "2nd and 4th Tuesday, 6:00 PM"
+      agenda_url: "https://www.menlopark.gov/Government/City-Council/Agendas-and-minutes"
+      minutes_url: "https://www.menlopark.gov/Government/City-Council/Agendas-and-minutes"
+      video_url: "https://www.youtube.com/@CityofMenloPark"
+      members:
+        - "Cecilia Taylor (Mayor)"
+        - "Jen Wolosin (Vice Mayor)"
+        - "Drew Combs"
+        - "Betsy Nash"
+        - "Mohsen Fardad"
+
+    - name: "Planning Commission"
+      schedule: "2nd and 4th Monday, 7:00 PM"
+      agenda_url: "https://www.menlopark.gov/Government/Commissions-and-committees/Planning-Commission"
+      minutes_url: ""
+      video_url: ""
+      members: []
+
+    - name: "MPCSD School Board"
+      schedule: "Monthly"
+      agenda_url: "https://www.mpcsd.org/Board"
+      minutes_url: ""
+      video_url: ""
+      members: []
+
+  analysis:
+    flag_unanimous_votes: true
+    flag_absent_votes: true
+    cross_reference_donors: true
+    cross_reference_disclosures: true
+
+disclosures:
+  form_700_source: "https://www.menlopark.gov/Government/City-Clerk/Public-records"
+  fppc_filing_url: "https://www.fppc.ca.gov/transparency/form-700-filing.html"
+
+  officials:
+    - name: "Cecilia Taylor"
+      title: "Mayor"
+      form_700_url: ""
+      campaign_finance_id: ""
+    - name: "Jen Wolosin"
+      title: "Vice Mayor"
+      form_700_url: ""
+      campaign_finance_id: ""
+    - name: "Drew Combs"
+      title: "Council Member"
+      form_700_url: ""
+      campaign_finance_id: ""
+    - name: "Betsy Nash"
+      title: "Council Member"
+      form_700_url: ""
+      campaign_finance_id: ""
+    - name: "Mohsen Fardad"
+      title: "Council Member"
+      form_700_url: ""
+      campaign_finance_id: ""
+
+  conflict_detection:
+    gift_threshold: 590  # CA gift limit 2025-2026
+    income_threshold: 10000
+    real_property_radius_miles: 5
+
+permits:
+  data_source: "https://www.menlopark.gov/Government/Departments/Community-Development/Building-Division"
+  data_format: "html"
+
+  anomaly_detection:
+    approval_rate_zscore: 2.0
+    time_to_approval_zscore: 2.0
+    repeat_applicant_threshold: 5
+    geographic_cluster_radius_km: 0.5
+
+dashboard:
+  output_dir: "docs/"
+  title: "Public Accountability Dashboard"
+  subtitle: "Menlo Park, CA"
+  publish_to: "github_pages"
+  update_frequency: "weekly"
+  no_editorializing: true
+  always_link_sources: true
+  corrections_log: true
+
+notifications:
+  enabled: false
+
+llm:
+  provider: "openai"
+  model: "gpt-4o-mini"
+  api_key_env: "OPENAI_API_KEY"
+  max_tokens_per_request: 4096
+  monthly_budget_usd: 15.00  # Smaller city = lower budget
+
+storage:
+  type: "local"
+  base_path: "./data"
+  documents_path: "./data/documents"
+  transcripts_path: "./data/transcripts"
+  reports_path: "./data/reports"

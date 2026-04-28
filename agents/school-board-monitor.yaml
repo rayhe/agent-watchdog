@@ -1,0 +1,131 @@
+# School Board Monitor Agent
+# Tracks school board governance, spending, and performance.
+
+agent:
+  name: "School Board Monitor"
+  version: "1.0"
+  description: >
+    Monitors school board meetings, budget decisions, and administrative
+    spending. Cross-references vendor contracts with board member connections.
+    Tracks student performance data against spending patterns.
+
+monitors:
+  - name: "Board Meeting Analysis"
+    description: >
+      Tracks school board votes, attendance, and deliberation quality.
+      Flags consent-calendar items above dollar threshold, late-night votes,
+      and high unanimity rates.
+    data_source: "meetings"
+    frequency: "after_each_meeting"
+    anomaly_type: "pattern"
+    metrics:
+      - unanimity_rate
+      - per_member_attendance
+      - consent_calendar_dollar_total
+      - meeting_duration
+
+  - name: "Administrative Spending"
+    description: >
+      Tracks administrative vs. classroom spending ratios. Flags districts
+      where admin costs exceed benchmarks or grow faster than enrollment.
+    data_source: "budget"
+    frequency: "annually"
+    anomaly_type: "financial"
+    thresholds:
+      admin_percent_of_budget_flag: 15  # Flag if admin > 15% of total
+      admin_growth_vs_enrollment: 2.0   # Flag if admin grows 2x faster
+
+  - name: "Vendor Contract Analysis"
+    description: >
+      Tracks vendor contracts for patterns: sole-source justifications,
+      contract splitting (staying below bid thresholds), repeat vendors
+      with board member connections.
+    data_source: "contracts"
+    frequency: "quarterly"
+    anomaly_type: "pattern"
+    checks:
+      - sole_source_frequency
+      - contracts_just_below_bid_threshold
+      - repeat_vendor_concentration
+      - vendor_campaign_donor_match
+
+  - name: "Superintendent Compensation"
+    description: >
+      Tracks superintendent total compensation (salary, benefits, bonuses,
+      car allowance, housing, deferred comp) relative to district size
+      and performance. Public record in California.
+    data_source: "payroll"
+    frequency: "annually"
+    anomaly_type: "benchmark"
+    legal_basis: "Government Code § 7928.400 (public employee compensation)"
+
+  - name: "Special Education Compliance"
+    description: >
+      Monitors special education staffing ratios, IEP compliance timelines,
+      and due process complaints. These are public aggregate metrics.
+    data_source: "cde_data"
+    frequency: "annually"
+    anomaly_type: "compliance"
+
+data_sources:
+  meetings:
+    type: "school_district_website"
+    agenda_url: ""
+    minutes_url: ""
+    video_url: ""
+
+  budget:
+    type: "public_data"
+    source: "california_department_of_education"
+    url: "https://www.cde.ca.gov/ds/fd/ec/"
+    format: "csv"
+
+  contracts:
+    type: "foia_request"
+    request_template: "contracts_over_threshold"
+    frequency: "quarterly"
+
+  payroll:
+    type: "public_data"
+    source: "transparent_california"
+    url: "https://transparentcalifornia.com"
+
+  cde_data:
+    type: "public_data"
+    source: "california_department_of_education"
+    url: "https://www.cde.ca.gov/ds/"
+    datasets:
+      - enrollment
+      - staffing
+      - test_scores
+      - graduation_rates
+      - suspension_rates
+
+output:
+  dashboard: true
+  annual_report: true
+  notifications:
+    - on: "high_admin_spending"
+      channel: "email"
+      priority: "medium"
+    - on: "sole_source_contract"
+      channel: "email"
+      priority: "medium"
+    - on: "vendor_donor_match"
+      channel: "email"
+      priority: "high"
+
+foia_triggers:
+  - condition: "sole_source_contracts > 3 per quarter"
+    request_category: "contracts_over_threshold"
+    description: >
+      {district} issued {count} sole-source contracts in {quarter}.
+      Requesting all sole-source justification documents, board approval
+      records, and communications regarding these contracts.
+
+  - condition: "vendor_is_campaign_donor"
+    request_category: "email_communications"
+    description: >
+      Vendor {company} awarded ${amount} contract is a campaign donor
+      to board member {member}. Requesting all communications between
+      district staff and {company} for the past 12 months.

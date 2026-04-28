@@ -1,0 +1,122 @@
+# Building Inspector Monitor Agent
+# Tracks building permit and inspection patterns for anomalies.
+#
+# This agent playbook defines what to monitor, what data to pull,
+# and what constitutes a flaggable anomaly.
+
+agent:
+  name: "Building Inspector Monitor"
+  version: "1.0"
+  description: >
+    Monitors building permit and inspection data for patterns that may
+    indicate favoritism, corruption, or incompetence. Analyzes per-inspector
+    metrics and flags statistical outliers.
+
+# What this agent monitors
+monitors:
+  - name: "Inspector Approval Rates"
+    description: >
+      Calculates each inspector's approval/pass rate across all inspections.
+      Flags inspectors whose rate is >2 standard deviations from the mean.
+    data_source: "permits"
+    frequency: "weekly"
+    anomaly_type: "statistical_outlier"
+    threshold:
+      metric: "approval_rate"
+      zscore: 2.0
+      minimum_sample: 10  # Need at least 10 inspections to flag
+
+  - name: "Time-to-Approval"
+    description: >
+      Tracks average days from permit submission to final approval per inspector.
+      Flags unusually fast approvals (may indicate rubber-stamping) and
+      unusually slow ones (may indicate bottlenecking).
+    data_source: "permits"
+    frequency: "weekly"
+    anomaly_type: "statistical_outlier"
+    threshold:
+      metric: "avg_days_to_approval"
+      zscore: 2.0
+      minimum_sample: 10
+
+  - name: "Repeat Applicant Patterns"
+    description: >
+      Identifies applicant-inspector pairs with unusually high frequency.
+      May indicate applicants shopping for favorable inspectors or
+      inspectors being assigned specific applicants.
+    data_source: "permits"
+    frequency: "weekly"
+    anomaly_type: "pattern"
+    threshold:
+      metric: "pair_frequency"
+      minimum: 5  # Flag pairs with 5+ permits
+
+  - name: "Geographic Clustering"
+    description: >
+      Detects clusters of fast-tracked or unusual permits in small
+      geographic areas. May indicate a developer with undue influence
+      in a specific neighborhood.
+    data_source: "permits"
+    frequency: "monthly"
+    anomaly_type: "spatial_cluster"
+    threshold:
+      radius_km: 0.5
+      minimum_permits: 3
+
+  - name: "After-Hours Approvals"
+    description: >
+      Flags permits approved outside business hours. While not inherently
+      wrong, after-hours approvals for large projects warrant attention.
+    data_source: "permits"
+    frequency: "weekly"
+    anomaly_type: "temporal"
+    threshold:
+      after_hour: 18  # 6 PM
+      before_hour: 7   # 7 AM
+      minimum_value: 100000  # Only flag for permits > $100K
+
+# Data sources this agent needs
+data_sources:
+  permits:
+    type: "city_portal"
+    url: ""  # Set in city config
+    format: "html"  # html | api | csv
+    scrape_frequency: "daily"
+    fields:
+      - permit_id
+      - address
+      - applicant
+      - permit_type
+      - date_submitted
+      - date_approved
+      - inspector
+      - inspections_count
+      - pass_fail
+      - valuation
+
+# Output
+output:
+  dashboard: true
+  notifications:
+    - on: "high_severity_anomaly"
+      channel: "email"
+    - on: "new_data_ingested"
+      channel: "log"
+
+# FOIA integration
+# When anomalies are detected, this agent can auto-generate FOIA requests
+# for deeper investigation.
+foia_triggers:
+  - condition: "inspector_approval_rate_zscore > 3"
+    request_category: "building_permits"
+    description: >
+      Inspector {inspector} shows an approval rate {zscore} standard deviations
+      above the mean. Requesting all inspection reports, notes, and
+      communications for this inspector for the past 6 months.
+
+  - condition: "repeat_applicant_pair > 10"
+    request_category: "building_permits"
+    description: >
+      Applicant {applicant} has {count} permits assigned to inspector
+      {inspector}. Requesting assignment records and any communications
+      between these parties.

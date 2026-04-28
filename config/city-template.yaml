@@ -1,0 +1,169 @@
+# City Configuration Template
+# Copy this file, rename it for your city, and fill in the details.
+# Each module reads from this config to know where to find data.
+
+city:
+  name: "Your City Name"
+  state: "XX"
+  county: "Your County"
+  population: 0
+  public_employees: 0  # approximate
+
+  # Official city website and portals
+  urls:
+    main: "https://www.yourcity.gov"
+    city_clerk: ""
+    city_council: ""
+    planning_commission: ""
+    building_department: ""
+    police_department: ""
+    school_district: ""
+    budget_portal: ""
+
+  # Key contacts for public records requests
+  records_contacts:
+    city_clerk:
+      name: ""
+      email: ""
+      address: ""
+      phone: ""
+    police_records:
+      name: ""
+      email: ""
+      address: ""
+
+# FOIA / Public Records Act configuration
+foia:
+  # Which state law applies
+  state_law: "california"  # Options: california, federal, new-york, texas, etc.
+
+  # Default request parameters
+  default_format: "electronic"  # electronic | paper
+  fee_waiver_basis: "public_interest"
+
+  # Auto-escalation timeline (business days)
+  response_deadline_days: 10  # CA PRA: 10 calendar days
+  escalation_after_days: 15
+  appeal_after_days: 30
+
+  # Categories to monitor
+  request_categories:
+    - "email_communications"
+    - "contracts_over_threshold"
+    - "settlement_agreements"
+    - "police_use_of_force"
+    - "building_permits"
+    - "code_enforcement"
+
+  # Dollar threshold for contract FOIA requests
+  contract_threshold: 25000
+
+# Meeting Monitor configuration
+meetings:
+  # Bodies to monitor
+  bodies:
+    - name: "City Council"
+      schedule: "1st and 3rd Tuesday, 7:00 PM"
+      agenda_url: ""
+      minutes_url: ""
+      video_url: ""
+      members: []
+
+    - name: "Planning Commission"
+      schedule: ""
+      agenda_url: ""
+      minutes_url: ""
+      video_url: ""
+      members: []
+
+    - name: "School Board"
+      schedule: ""
+      agenda_url: ""
+      minutes_url: ""
+      video_url: ""
+      members: []
+
+  # What to flag
+  analysis:
+    flag_unanimous_votes: true  # Track rubber-stamping patterns
+    flag_absent_votes: true     # Track who misses votes on what
+    cross_reference_donors: true
+    cross_reference_disclosures: true
+
+# Financial Disclosure configuration
+disclosures:
+  # Where to find Form 700s (CA Statement of Economic Interests)
+  form_700_source: ""  # URL or "manual"
+  fppc_filing_url: "https://www.fppc.ca.gov/transparency/form-700-filing.html"
+
+  # Officials to monitor
+  officials: []
+  # Example:
+  # - name: "Jane Smith"
+  #   title: "Council Member"
+  #   form_700_url: ""
+  #   campaign_finance_id: ""
+
+  # Conflict detection thresholds
+  conflict_detection:
+    gift_threshold: 520  # CA gift limit (2023-2024)
+    income_threshold: 10000
+    real_property_radius_miles: 5  # Flag votes on projects near official's property
+
+# Permit & Inspection configuration
+permits:
+  # Building department data source
+  data_source: ""  # URL to permit portal or API
+  data_format: "html"  # html | api | csv
+
+  # Anomaly detection parameters
+  anomaly_detection:
+    approval_rate_zscore: 2.0  # Flag inspectors >2 std deviations above mean
+    time_to_approval_zscore: 2.0
+    repeat_applicant_threshold: 5  # Flag applicants with >5 permits from same inspector
+    geographic_cluster_radius_km: 0.5
+
+# Dashboard configuration
+dashboard:
+  output_dir: "docs/"
+  title: "Public Accountability Dashboard"
+  subtitle: ""  # e.g., "Menlo Park, CA"
+  publish_to: "github_pages"  # github_pages | s3 | cloudflare_pages
+  update_frequency: "weekly"
+
+  # Design principles (enforced by the dashboard generator)
+  no_editorializing: true
+  always_link_sources: true
+  corrections_log: true
+
+# Notification configuration
+notifications:
+  enabled: false
+  email:
+    provider: "resend"  # resend | sendgrid | smtp
+    api_key: ""
+    from: "watchdog@yourdomain.org"
+    recipients: []
+
+  # What triggers notifications
+  triggers:
+    - "foia_deadline_passed"
+    - "anomaly_detected"
+    - "new_meeting_transcript"
+    - "conflict_of_interest_flagged"
+
+# LLM configuration
+llm:
+  provider: "openai"  # openai | anthropic | google | local
+  model: "gpt-4o-mini"
+  api_key_env: "OPENAI_API_KEY"  # Environment variable name
+  max_tokens_per_request: 4096
+  monthly_budget_usd: 38.00
+
+# Storage
+storage:
+  type: "local"  # local | s3
+  base_path: "./data"
+  documents_path: "./data/documents"
+  transcripts_path: "./data/transcripts"
+  reports_path: "./data/reports"

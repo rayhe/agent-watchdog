@@ -1,0 +1,148 @@
+# Police Accountability Agent
+# Monitors law enforcement transparency using public records.
+
+agent:
+  name: "Police Accountability Monitor"
+  version: "1.0"
+  description: >
+    Monitors police department activity using publicly available data and
+    records obtained through lawful requests. Tracks use-of-force reports,
+    complaint patterns, body camera compliance, and settlement costs.
+
+monitors:
+  - name: "Use of Force Tracking"
+    description: >
+      Tracks use-of-force incidents per officer. Per California SB 1421
+      (Penal Code § 832.7(b)), use-of-force reports involving discharge of
+      a firearm, use of force resulting in death or great bodily injury,
+      and sustained findings of sexual assault or dishonesty are public.
+    data_source: "use_of_force_reports"
+    frequency: "monthly"
+    anomaly_type: "statistical_outlier"
+    threshold:
+      metric: "incidents_per_officer"
+      zscore: 2.0
+      minimum_sample: 12  # months of data
+    legal_basis: "SB 1421 (Penal Code § 832.7(b))"
+
+  - name: "Complaint Pattern Analysis"
+    description: >
+      Analyzes citizen complaints per officer. Flags officers with
+      disproportionate complaint rates. Per SB 1421, sustained complaints
+      involving dishonesty are public records.
+    data_source: "complaints"
+    frequency: "quarterly"
+    anomaly_type: "statistical_outlier"
+    threshold:
+      metric: "complaints_per_officer"
+      zscore: 2.0
+
+  - name: "Body Camera Compliance"
+    description: >
+      Tracks body camera activation rates. Many departments have policies
+      requiring cameras during all public contacts. Low activation rates
+      may indicate non-compliance.
+    data_source: "body_camera_logs"
+    frequency: "monthly"
+    anomaly_type: "compliance"
+    threshold:
+      activation_rate_minimum: 95  # percent
+      flag_below: 80
+
+  - name: "Settlement Cost Tracking"
+    description: >
+      Tracks legal settlements involving the police department. High
+      settlement costs often indicate systemic issues. Settlement
+      agreements are public records.
+    data_source: "settlements"
+    frequency: "quarterly"
+    anomaly_type: "financial"
+    threshold:
+      annual_per_officer_limit: 5000  # Flag departments above this
+      total_annual_limit: 500000
+
+  - name: "Officer Overtime Analysis"
+    description: >
+      Tracks overtime spending per officer. Excessive overtime can indicate
+      staffing problems or abuse. Payroll records are public in California.
+    data_source: "payroll"
+    frequency: "quarterly"
+    anomaly_type: "statistical_outlier"
+    threshold:
+      metric: "overtime_as_percent_of_base"
+      zscore: 2.0
+    legal_basis: "California Government Code § 7928.400 (public employee compensation is public)"
+
+  - name: "Response Time Analysis"
+    description: >
+      Tracks average response times by district/beat and call type.
+      Flags significant disparities in response times between neighborhoods.
+    data_source: "cad_data"
+    frequency: "monthly"
+    anomaly_type: "disparity"
+    threshold:
+      ratio_threshold: 2.0  # Flag if worst beat is 2x average
+
+data_sources:
+  use_of_force_reports:
+    type: "foia_request"
+    request_template: "police_use_of_force"
+    frequency: "quarterly"
+    legal_basis: "SB 1421, Penal Code § 832.7(b)"
+
+  complaints:
+    type: "foia_request"
+    request_template: "police_complaints"
+    frequency: "quarterly"
+
+  body_camera_logs:
+    type: "foia_request"
+    request_template: "body_camera_activation"
+    frequency: "quarterly"
+
+  settlements:
+    type: "public_record"
+    source: "city_council_minutes"  # Settlements are approved by council
+    frequency: "after_each_council_meeting"
+
+  payroll:
+    type: "public_record"
+    source: "transparent_california"  # transparentcalifornia.com
+    url: "https://transparentcalifornia.com"
+    frequency: "annually"
+
+  cad_data:
+    type: "foia_request"
+    request_template: "cad_response_times"
+    frequency: "quarterly"
+
+output:
+  dashboard: true
+  annual_report: true
+  per_incident_tracking: true
+  notifications:
+    - on: "high_force_outlier"
+      channel: "email"
+      priority: "high"
+    - on: "settlement_approved"
+      channel: "email"
+      priority: "medium"
+    - on: "body_camera_noncompliance"
+      channel: "email"
+      priority: "medium"
+
+foia_triggers:
+  - condition: "officer_force_incidents_zscore > 2.5"
+    request_category: "police_use_of_force"
+    description: >
+      Officer {badge_number} has a use-of-force rate {zscore} standard
+      deviations above the departmental mean. Requesting all use-of-force
+      reports, body camera footage, and internal affairs investigations
+      involving this officer for the past 12 months per SB 1421.
+
+  - condition: "body_camera_activation_below_80"
+    request_category: "code_enforcement"  # closest category
+    description: >
+      Body camera activation rate for {unit/beat} fell below 80% in
+      {period}. Requesting body camera activation logs and any
+      departmental policy on camera activation for this period.
